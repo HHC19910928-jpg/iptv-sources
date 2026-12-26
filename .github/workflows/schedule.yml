@@ -2,8 +2,8 @@ name: update schedule
 
 on:
   schedule:
-    - cron: "17 */2 * * *" # 避开整点高峰，整点的定时任务容易被 GitHub 延迟或丢弃
-  workflow_dispatch:  # ← 添加这行，允许手动触发测试
+    - cron: "17 */2 * * *" # avoid top-of-hour backlog
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -17,7 +17,6 @@ jobs:
     strategy:
       matrix:
         node-version: [24.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
 
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +48,7 @@ jobs:
       - run: pnpm build
       - run: pnpm m3u
         env:
+          CUSTOM_URL: https://iptv-sources-b6y.pages.dev
           IPTV_PROXY_IP_RANGES: ${{ vars.IPTV_PROXY_IP_RANGES }}
           IPTV_PROXY_PORT: ${{ vars.IPTV_PROXY_PORT }}
       - run: sudo apt-get install -y tree
@@ -70,19 +70,12 @@ jobs:
             git push
           fi
 
-      # - name: "Jekyll theme"
-      #   run: mv ./_config.temp.yml ./m3u/_config.yml
-
-      # - name: Deploy
-      #   uses: peaceiris/actions-gh-pages@v3
-      #   with:
-      #     github_token: ${{ secrets.GITHUB_TOKEN }}
-      #     publish_dir: ./m3u
-      #     enable_jekyll: true
-      #     cname: m3u.ibert.me
-
-      # - name: discord
-      #   uses: HerbertHe/discord-action@v1
-      #   with:
-      #     webhook: ${{ secrets.DISCORD_WEBHOOK }}
-      #     message: ${{ github.repository }} has been successfullly updated, see https://m3u.ibert.me to get more.
+      - name: Keepalive commit (avoid 60-day inactivity disabling schedule)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          AGE=$(( ( $(date +%s) - $(git log -1 --format=%ct) ) / 86400 ))
+          if [ "${AGE}" -ge 30 ]; then
+            git commit --allow-empty -m "chore: keepalive"
+            git push
+          fi
