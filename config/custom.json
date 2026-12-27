@@ -14,8 +14,7 @@
         {"name":"镜新闻","url":"https://www.youtube.com/watch?v=5n0y6b0Q25o","extinf":"#EXTINF:-1 tvg-name=\"镜新闻\" group-title=\"港台\",镜新闻"},
         {"name":"set新闻","url":"https://www.youtube.com/watch?v=pF507BLtbqU","extinf":"#EXTINF:-1 tvg-name=\"set新闻\" group-title=\"港台\",set新闻"},
         {"name":"台视新闻","url":"https://www.youtube.com/watch?v=xL0ch83RAK8","extinf":"#EXTINF:-1 tvg-name=\"台视新闻\" group-title=\"港台\",台视新闻"},
-        {"name":"寰宇新闻","url":"https://www.youtube.com/live/6IquAgfvYmc?si=mAld1E9lZf5Qucry","extinf":"#EXTINF:-1 tvg-name=\"寰宇新闻\" group-title=\"港台\",寰宇新闻"},
-        {"name":"香港卫视","url":"http://zhibo.hkstv.tv/livestream/mutfysrq/playlist.m3u8","extinf":"#EXTINF:-1 tvg-name=\"香港卫视\" group-title=\"港台\",香港卫视"}
+        {"name":"寰宇新闻","url":"https://www.youtube.com/live/6IquAgfvYmc?si=mAld1E9lZf5Qucry","extinf":"#EXTINF:-1 tvg-name=\"寰宇新闻\" group-title=\"港台\",寰宇新闻"}
       ]
     }
   ]
