@@ -51,6 +51,48 @@ jobs:
           CUSTOM_URL: https://iptv-sources-b6y.pages.dev
           IPTV_PROXY_IP_RANGES: ${{ vars.IPTV_PROXY_IP_RANGES }}
           IPTV_PROXY_PORT: ${{ vars.IPTV_PROXY_PORT }}
+
+      - name: Merge all-in-one m3u
+        run: |
+          curl -fsSL --max-time 30 -A "okhttp" \
+            "https://down.nigx.cn/raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u" \
+            -o m3u/kimentanm.m3u \
+          || curl -fsSL --max-time 30 \
+            "https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u" \
+            -o m3u/kimentanm.m3u \
+          || echo "Kimentanm 下载失败，本次跳过"
+          if [ -s m3u/kimentanm.m3u ] && grep -q '#EXTINF' m3u/kimentanm.m3u; then
+            echo "Kimentanm OK: $(grep -c '#EXTINF' m3u/kimentanm.m3u) 条"
+          else
+            rm -f m3u/kimentanm.m3u
+            echo "Kimentanm 无效，已跳过"
+          fi
+          node -e '
+          const fs=require("fs");
+          const files=["m3u/kimentanm.m3u","m3u/zbds_ipv4.m3u","m3u/custom/hotel_tvn.m3u"].filter(f=>fs.existsSync(f));
+          const m3uOut=["#EXTM3U"]; const txtOut=[]; let group=null;
+          for(const f of files){
+            const ls=fs.readFileSync(f,"utf8").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+            for(let i=0;i<ls.length;i++){
+              const t=ls[i];
+              if(t.startsWith("#EXTM3U")||t.startsWith("#EXT-X-")) continue;
+              if(t.startsWith("#EXTINF")){
+                m3uOut.push(t);
+                const g=(t.match(/group-title="([^"]*)"/)||[])[1]||"";
+                const n=t.slice(t.lastIndexOf(",")+1).trim();
+                const u=ls[i+1]&&/^(https?|rtmp|rtsp):\/\//i.test(ls[i+1])?ls[i+1]:null;
+                if(u&&n){ if(g!==group){ if(g){txtOut.push(g+",#genre#");} group=g; } txtOut.push(n+","+u); }
+                continue;
+              }
+              if(/^(https?|rtmp|rtsp):\/\//i.test(t)) m3uOut.push(t);
+            }
+          }
+          fs.mkdirSync("m3u/custom",{recursive:true});
+          fs.writeFileSync("m3u/custom/all.m3u",m3uOut.join("\n")+"\n");
+          fs.writeFileSync("m3u/custom/all.txt",txtOut.join("\n")+"\n");
+          console.log("all 合并完成:",files.join(" + "));
+          '
+
       - run: sudo apt-get install -y tree
 
       - name: Publish m3u (Cloudflare direct upload or empty commit)
