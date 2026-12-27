@@ -125,7 +125,6 @@ jobs:
           fs.writeFileSync("public/custom/all.txt", txt.join("\n") + "\n");
           console.log("m3u:", cn, "条 / txt:", tn, "条 / 分组:", groups.size);
           '
-          '
 
       - run: sudo apt-get install -y tree
 
