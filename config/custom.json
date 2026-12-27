@@ -5,7 +5,7 @@
       "exclude": ["CCTV5测试", "CCTV9测试"],
       "append": [
         {"name":"凤凰资讯","url":"https://youtu.be/Ry--eMIjYLQ","extinf":"#EXTINF:-1 tvg-name=\"凤凰资讯\" group-title=\"港台\",凤凰资讯"},
-        {"name":"中天新闻","url":"https://www.youtube.com/watch?v=3RcFQETJ-pU","extinf":"#EXTINF:-1 tvg-name=\"中天新闻\" group-title=\"港台\",中天新闻"},
+        {"name":"中天新闻","url":"https://https://www.youtube.com/watch?v=vr3XyVCR4T0","extinf":"#EXTINF:-1 tvg-name=\"中天新闻\" group-title=\"港台\",中天新闻"},
         {"name":"中视新闻","url":"https://www.youtube.com/watch?v=baDV1O5EBP0","extinf":"#EXTINF:-1 tvg-name=\"中视新闻\" group-title=\"港台\",中视新闻"},
         {"name":"Tvbs新闻","url":"https://www.youtube.com/watch?v=2mCSYvcfhtc","extinf":"#EXTINF:-1 tvg-name=\"Tvbs新闻\" group-title=\"港台\",Tvbs新闻"},
         {"name":"东森新闻","url":"https://www.youtube.com/watch?v=V1p33hqPrUk","extinf":"#EXTINF:-1 tvg-name=\"东森新闻\" group-title=\"港台\",东森新闻"},
