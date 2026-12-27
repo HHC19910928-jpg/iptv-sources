@@ -91,23 +91,32 @@ jobs:
             }
           }
           es.sort((a,b)=> rk(a.g)-rk(b.g) || pr(a.g,a.src)-pr(b.g,b.src) || a.i-b.i);
-          const ms=new Set(); const ts=new Set();
-          const m3u=["#EXTM3U"]; const txt=[]; let curT=null; let cnt=0;
+          const groups=new Map();
           for(const e of es){
-            const k=norm(e.n);
-            if(e.g!=="港台"){ if(ms.has(k)) continue; ms.add(k); }
-            m3u.push(e.line,e.u); cnt++;
+            if(!groups.has(e.g)) groups.set(e.g,new Map());
+            const gm=groups.get(e.g);
+            const k=e.g==="港台"?norm(e.n)+"#"+e.i:norm(e.n);
+            if(!gm.has(k)) gm.set(k,[]);
+            const arr=gm.get(k);
+            if(!arr.some(x=>x.u===e.u)) arr.push(e);
           }
-          for(const e of es){
-            const k=norm(e.n);
-            if(e.g!=="港台"){ if(e.hdr) continue; if(ts.has(k)) continue; ts.add(k); }
-            if(curT!==e.g){ txt.push(e.g+",#genre#"); curT=e.g; }
-            txt.push(e.n+","+e.u);
+          const m3u=["#EXTM3U"], txt=[];
+          let cn=0, tn=0;
+          for(const [g,gm] of groups){
+            let firstT=true;
+            for(const [,arr] of gm){
+              let used=0;
+              for(const e of arr){ if(used>=3) break; m3u.push(e.line,e.u); used++; cn++; }
+              for(const e of arr.filter(x=>!x.hdr).slice(0,3)){
+                if(firstT){ txt.push(g+",#genre#"); firstT=false; }
+                txt.push(e.n+","+e.u); tn++;
+              }
+            }
           }
           fs.mkdirSync("m3u/custom",{recursive:true});
           fs.writeFileSync("m3u/custom/all.m3u",m3u.join("\n")+"\n");
           fs.writeFileSync("m3u/custom/all.txt",txt.join("\n")+"\n");
-          console.log("m3u 合并:",cnt,"条 / txt:",txt.length,"行");
+          console.log("m3u:",cn,"条 / txt:",tn,"条 / 频道组:",groups.size);
           '
 
       - run: sudo apt-get install -y tree
