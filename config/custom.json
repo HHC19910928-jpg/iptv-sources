@@ -1,0 +1,22 @@
+{
+  "rules": [
+    {
+      "upstream": "hotel_tvn",
+      "exclude": ["CCTV5测试", "CCTV9测试"],
+      "append": [
+        {"name":"凤凰资讯","url":"https://youtu.be/Ry--eMIjYLQ","extinf":"#EXTINF:-1 tvg-name=\"凤凰资讯\" group-title=\"港台\",凤凰资讯"},
+        {"name":"中天新闻","url":"https://www.youtube.com/watch?v=3RcFQETJ-pU","extinf":"#EXTINF:-1 tvg-name=\"中天新闻\" group-title=\"港台\",中天新闻"},
+        {"name":"中视新闻","url":"https://www.youtube.com/watch?v=baDV1O5EBP0","extinf":"#EXTINF:-1 tvg-name=\"中视新闻\" group-title=\"港台\",中视新闻"},
+        {"name":"Tvbs新闻","url":"https://www.youtube.com/watch?v=2mCSYvcfhtc","extinf":"#EXTINF:-1 tvg-name=\"Tvbs新闻\" group-title=\"港台\",Tvbs新闻"},
+        {"name":"东森新闻","url":"https://www.youtube.com/watch?v=V1p33hqPrUk","extinf":"#EXTINF:-1 tvg-name=\"东森新闻\" group-title=\"港台\",东森新闻"},
+        {"name":"公视新闻","url":"https://www.youtube.com/watch?v=hg4nYb3jE9A","extinf":"#EXTINF:-1 tvg-name=\"公视新闻\" group-title=\"港台\",公视新闻"},
+        {"name":"民视新闻","url":"https://www.youtube.com/watch?v=ylYJSBUgaMA","extinf":"#EXTINF:-1 tvg-name=\"民视新闻\" group-title=\"港台\",民视新闻"},
+        {"name":"镜新闻","url":"https://www.youtube.com/watch?v=5n0y6b0Q25o","extinf":"#EXTINF:-1 tvg-name=\"镜新闻\" group-title=\"港台\",镜新闻"},
+        {"name":"set新闻","url":"https://www.youtube.com/watch?v=pF507BLtbqU","extinf":"#EXTINF:-1 tvg-name=\"set新闻\" group-title=\"港台\",set新闻"},
+        {"name":"台视新闻","url":"https://www.youtube.com/watch?v=xL0ch83RAK8","extinf":"#EXTINF:-1 tvg-name=\"台视新闻\" group-title=\"港台\",台视新闻"},
+        {"name":"寰宇新闻","url":"https://www.youtube.com/live/6IquAgfvYmc?si=mAld1E9lZf5Qucry","extinf":"#EXTINF:-1 tvg-name=\"寰宇新闻\" group-title=\"港台\",寰宇新闻"},
+        {"name":"香港卫视","url":"http://zhibo.hkstv.tv/livestream/mutfysrq/playlist.m3u8","extinf":"#EXTINF:-1 tvg-name=\"香港卫视\" group-title=\"港台\",香港卫视"}
+      ]
+    }
+  ]
+}
