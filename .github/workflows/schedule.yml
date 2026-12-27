@@ -73,7 +73,7 @@ jobs:
           const gmap={"央视IPV4":"央视频道","卫视IPV4":"卫视频道"};
           const skip=["支持作者","更新时间","CCTV5测试","CCTV9测试"];
           const norm=s=>s.replace(/\s+/g,"").replace(/[（(].*?[)）]/g,"").replace(/[-_]/g,"").toUpperCase();
-          const pr=(g,n)=>{const p=(g==="央视频道"||g==="卫视频道")?["hotel","zbds","kimentanm"]:["kimentanm","zbds","hotel"];const i=p.indexOf(n);return i<0?9:i;};
+          const pr=(g,n)=>{const p=["kimentanm","hotel","zbds"];const i=p.indexOf(n);return i<0?9:i;};
           const rank=["央视频道","卫视频道","港台","4K8K频道","地方频道","电影频道","数字频道","儿童频道","纪录频道","解说频道","音乐频道","春晚频道","历年春晚","其他频道"];
           const rk=g=>{const i=rank.indexOf(g);return i<0?99:i;};
           const es=[];
