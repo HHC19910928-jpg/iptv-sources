@@ -69,14 +69,16 @@ jobs:
           fi
           node -e '
           const fs=require("fs");
-          const files=["m3u/kimentanm.m3u","m3u/zbds_ipv4.m3u","m3u/custom/hotel_tvn.m3u"].filter(f=>fs.existsSync(f));
+          const srcs=[["kimentanm","m3u/kimentanm.m3u"],["zbds","m3u/zbds_ipv4.m3u"],["hotel","m3u/custom/hotel_tvn.m3u"]].filter(x=>fs.existsSync(x[1]));
           const gmap={"央视IPV4":"央视频道","卫视IPV4":"卫视频道"};
           const skip=["支持作者","更新时间","CCTV5测试","CCTV9测试"];
           const norm=s=>s.replace(/\s+/g,"").replace(/[（(].*?[)）]/g,"").replace(/[-_]/g,"").toUpperCase();
+          const pr=(g,n)=>{const p=(g==="央视频道"||g==="卫视频道")?["hotel","zbds","kimentanm"]:["kimentanm","zbds","hotel"];const i=p.indexOf(n);return i<0?9:i;};
           const rank=["央视频道","卫视频道","港台","4K8K频道","地方频道","电影频道","数字频道","儿童频道","纪录频道","解说频道","音乐频道","春晚频道","历年春晚","其他频道"];
-          const seen=new Set(); const gm=new Map();
-          for(const f of files){
-            const ls=fs.readFileSync(f,"utf8").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+          const rk=g=>{const i=rank.indexOf(g);return i<0?99:i;};
+          const es=[];
+          for(const [sn,fn] of srcs){
+            const ls=fs.readFileSync(fn,"utf8").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
             for(let i=0;i<ls.length;i++){
               const t=ls[i];
               if(!t.startsWith("#EXTINF")) continue;
@@ -85,22 +87,27 @@ jobs:
               const n=t.slice(t.lastIndexOf(",")+1).trim();
               const u=(ls[i+1]||"").match(/^(https?|rtmp|rtsp):\/\//i)?ls[i+1]:"";
               if(!n||!u||skip.includes(n)||g==="更新时间") continue;
-              const k=norm(n);
-              if(g!=="港台"){ if(seen.has(k)) continue; seen.add(k); }
-              if(!gm.has(g)) gm.set(g,[]);
-              gm.get(g).push({line:t.replace(/group-title="[^"]*"/,"group-title=\""+g+"\""),n:n,u:u});
+              es.push({src:sn,g:g,n:n,u:u,line:t.replace(/group-title="[^"]*"/,"group-title=\""+g+"\""),hdr:/http-user-agent=|http-header=/.test(t),i:es.length});
             }
           }
-          const gl=[...gm.keys()].sort((a,b)=>{const x=rank.indexOf(a),y=rank.indexOf(b);return (x<0?99:x)-(y<0?99:y);});
-          const m3u=["#EXTM3U"]; const txt=[]; let total=0;
-          for(const g of gl){
-            txt.push(g+",#genre#");
-            for(const it of gm.get(g)){ m3u.push(it.line,it.u); txt.push(it.n+","+it.u); total++; }
+          es.sort((a,b)=> rk(a.g)-rk(b.g) || pr(a.g,a.src)-pr(b.g,b.src) || a.i-b.i);
+          const ms=new Set(); const ts=new Set();
+          const m3u=["#EXTM3U"]; const txt=[]; let curT=null; let cnt=0;
+          for(const e of es){
+            const k=norm(e.n);
+            if(e.g!=="港台"){ if(ms.has(k)) continue; ms.add(k); }
+            m3u.push(e.line,e.u); cnt++;
+          }
+          for(const e of es){
+            const k=norm(e.n);
+            if(e.g!=="港台"){ if(e.hdr) continue; if(ts.has(k)) continue; ts.add(k); }
+            if(curT!==e.g){ txt.push(e.g+",#genre#"); curT=e.g; }
+            txt.push(e.n+","+e.u);
           }
           fs.mkdirSync("m3u/custom",{recursive:true});
           fs.writeFileSync("m3u/custom/all.m3u",m3u.join("\n")+"\n");
           fs.writeFileSync("m3u/custom/all.txt",txt.join("\n")+"\n");
-          console.log("合并完成:",total,"条 |",gl.map(g=>g+"("+gm.get(g).length+")").join(" "));
+          console.log("m3u 合并:",cnt,"条 / txt:",txt.length,"行");
           '
 
       - run: sudo apt-get install -y tree
