@@ -74,7 +74,7 @@ jobs:
           const skip = ["支持作者", "更新时间", "CCTV5测试", "CCTV9测试"];
           const skipGrp = ["历年春晚", "春晚频道", "音乐频道", "解说频道", "数字频道"];
           const norm = s => s.replace(/\s+/g, "").replace(/[（(].*?[)）]/g, "").replace(/[-_]/g, "").toUpperCase();
-          const pr = n => { const p = ["kimentanm", "zbds", "hotel"]; const i = p.indexOf(n); return i < 0 ? 9 : i; };
+          const pr = n => { const p = ["hotel", "zbds", "kimentanm"]; const i = p.indexOf(n); return i < 0 ? 9 : i; };
           const rank = ["央视频道", "卫视频道", "港台", "4K8K频道", "地方频道", "电影频道", "数字频道", "儿童频道", "纪录频道", "解说频道", "音乐频道", "春晚频道", "历年春晚", "其他频道"];
           const rk = g => { const i = rank.indexOf(g); return i < 0 ? 99 : i; };
           let es = [];
@@ -92,8 +92,6 @@ jobs:
               es.push({ src: sn, g: g, n: n, u: u, hdr: /http-user-agent=|http-header=/.test(t), line: t.replace(/group-title="[^"]*"/, "group-title=\"" + g + "\""), i: es.length });
             }
           }
-          const plainSet = new Set(es.filter(e => !e.hdr).map(e => norm(e.n)));
-          es = es.filter(e => !e.hdr || !plainSet.has(norm(e.n)));
           es.sort((a, b) => rk(a.g) - rk(b.g) || pr(a.src) - pr(b.src) || a.i - b.i);
           const groups = new Map();
           for (const e of es) {
@@ -107,15 +105,12 @@ jobs:
           const m3u = ["#EXTM3U"], txt = [];
           let cn = 0, tn = 0;
           for (const [g, gm] of groups) {
-            let first = true;
+            const tl = [];
             for (const [, arr] of gm) {
               let used = 0;
-              for (const e of arr) { if (used >= 3) break; m3u.push(e.line, e.u); used++; cn++; }
-              for (const e of arr.slice(0, 3)) {
-                if (first) { txt.push(g + ",#genre#"); first = false; }
-                txt.push(e.n + "," + e.u); tn++;
-              }
+              for (const e of arr) { if (used >= 3) break; m3u.push(e.line, e.u); cn++; used++; if (!e.hdr) { tl.push(e.n + "," + e.u); tn++; } }
             }
+            if (tl.length) { txt.push(g + ",#genre#"); for (const l of tl) txt.push(l); }
           }
           fs.mkdirSync("m3u/custom", { recursive: true });
           fs.mkdirSync("public/custom", { recursive: true });
