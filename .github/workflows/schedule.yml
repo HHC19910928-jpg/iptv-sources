@@ -114,12 +114,22 @@ jobs:
             }
           }
           fs.mkdirSync("m3u/custom",{recursive:true});
+          fs.mkdirSync("public/custom",{recursive:true});
           fs.writeFileSync("m3u/custom/all.m3u",m3u.join("\n")+"\n");
           fs.writeFileSync("m3u/custom/all.txt",txt.join("\n")+"\n");
+          fs.writeFileSync("public/custom/all.m3u",m3u.join("\n")+"\n");
+          fs.writeFileSync("public/custom/all.txt",txt.join("\n")+"\n");
           console.log("m3u:",cn,"条 / txt:",tn,"条 / 频道组:",groups.size);
           '
 
       - run: sudo apt-get install -y tree
+
+      - name: Commit merged lists to public (keep git build in sync)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f public/custom
+          if ! git diff --cached --quiet; then git commit -m "chore: update merged all.m3u/all.txt"; git push; fi
 
       - name: Publish m3u (Cloudflare direct upload or empty commit)
         env:
