@@ -68,60 +68,63 @@ jobs:
             echo "Kimentanm 无效，已跳过"
           fi
           node -e '
-          const fs=require("fs");
-          const srcs=[["kimentanm","m3u/kimentanm.m3u"],["zbds","m3u/zbds_ipv4.m3u"],["hotel","m3u/custom/hotel_tvn.m3u"]].filter(x=>fs.existsSync(x[1]));
-          const gmap={"央视IPV4":"央视频道","卫视IPV4":"卫视频道"};
-          const skip=["支持作者","更新时间","CCTV5测试","CCTV9测试"];
-          const skipGrp=["历年春晚","春晚频道","音乐频道","解说频道","数字频道"];
-          const norm=s=>s.replace(/\s+/g,"").replace(/[（(].*?[)）]/g,"").replace(/[-_]/g,"").toUpperCase();
-          const pr=(g,n)=>{const p=["kimentanm","hotel","zbds"];const i=p.indexOf(n);return i<0?9:i;};
-          const rank=["央视频道","卫视频道","港台","4K8K频道","地方频道","电影频道","数字频道","儿童频道","纪录频道","解说频道","音乐频道","春晚频道","历年春晚","其他频道"];
-          const rk=g=>{const i=rank.indexOf(g);return i<0?99:i;};
-          const es=[];
-          for(const [sn,fn] of srcs){
-            const ls=fs.readFileSync(fn,"utf8").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-            for(let i=0;i<ls.length;i++){
-              const t=ls[i];
-              if(!t.startsWith("#EXTINF")) continue;
-              const g0=(t.match(/group-title="([^"]*)"/)||[])[1]||"其他频道";
-              const g=gmap[g0]||g0;
-              if(skipGrp.includes(g)) continue;
-              const n=t.slice(t.lastIndexOf(",")+1).trim();
-              const u=(ls[i+1]||"").match(/^(https?|rtmp|rtsp):\/\//i)?ls[i+1]:"";
-              if(!n||!u||skip.includes(n)||g==="更新时间") continue;
-              es.push({src:sn,g:g,n:n,u:u,line:t.replace(/group-title="[^"]*"/,"group-title=\""+g+"\""),hdr:/http-user-agent=|http-header=/.test(t),i:es.length});
+          const fs = require("fs");
+          const srcs = [["kimentanm", "m3u/kimentanm.m3u"], ["zbds", "m3u/zbds_ipv4.m3u"], ["hotel", "m3u/custom/hotel_tvn.m3u"]].filter(x => fs.existsSync(x[1]));
+          const gmap = {"央视IPV4": "央视频道", "卫视IPV4": "卫视频道"};
+          const skip = ["支持作者", "更新时间", "CCTV5测试", "CCTV9测试"];
+          const skipGrp = ["历年春晚", "春晚频道", "音乐频道", "解说频道", "数字频道"];
+          const norm = s => s.replace(/\s+/g, "").replace(/[（(].*?[)）]/g, "").replace(/[-_]/g, "").toUpperCase();
+          const pr = n => { const p = ["kimentanm", "zbds", "hotel"]; const i = p.indexOf(n); return i < 0 ? 9 : i; };
+          const rank = ["央视频道", "卫视频道", "港台", "4K8K频道", "地方频道", "电影频道", "数字频道", "儿童频道", "纪录频道", "解说频道", "音乐频道", "春晚频道", "历年春晚", "其他频道"];
+          const rk = g => { const i = rank.indexOf(g); return i < 0 ? 99 : i; };
+          let es = [];
+          for (const [sn, fn] of srcs) {
+            const ls = fs.readFileSync(fn, "utf8").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            for (let i = 0; i < ls.length; i++) {
+              const t = ls[i];
+              if (!t.startsWith("#EXTINF")) continue;
+              const g0 = (t.match(/group-title="([^"]*)"/) || [])[1] || "其他频道";
+              const g = gmap[g0] || g0;
+              if (skipGrp.includes(g)) continue;
+              const n = t.slice(t.lastIndexOf(",") + 1).trim();
+              const u = (ls[i + 1] || "").match(/^(https?|rtmp|rtsp):\/\//i) ? ls[i + 1] : "";
+              if (!n || !u || skip.includes(n) || g === "更新时间") continue;
+              es.push({ src: sn, g: g, n: n, u: u, hdr: /http-user-agent=|http-header=/.test(t), line: t.replace(/group-title="[^"]*"/, "group-title=\"" + g + "\""), i: es.length });
             }
           }
-          es.sort((a,b)=> rk(a.g)-rk(b.g) || pr(a.g,a.src)-pr(b.g,b.src) || a.i-b.i);
-          const groups=new Map();
-          for(const e of es){
-            if(!groups.has(e.g)) groups.set(e.g,new Map());
-            const gm=groups.get(e.g);
-            const k=e.g==="港台"?norm(e.n)+"#"+e.i:norm(e.n);
-            if(!gm.has(k)) gm.set(k,[]);
-            const arr=gm.get(k);
-            if(!arr.some(x=>x.u===e.u)) arr.push(e);
+          const plainSet = new Set(es.filter(e => !e.hdr).map(e => norm(e.n)));
+          es = es.filter(e => !e.hdr || !plainSet.has(norm(e.n)));
+          es.sort((a, b) => rk(a.g) - rk(b.g) || pr(a.src) - pr(b.src) || a.i - b.i);
+          const groups = new Map();
+          for (const e of es) {
+            if (!groups.has(e.g)) groups.set(e.g, new Map());
+            const gm = groups.get(e.g);
+            const k = e.g === "港台" ? norm(e.n) + "#" + e.i : norm(e.n);
+            if (!gm.has(k)) gm.set(k, []);
+            const arr = gm.get(k);
+            if (!arr.some(x => x.u === e.u)) arr.push(e);
           }
-          const m3u=["#EXTM3U"], txt=[];
-          let cn=0, tn=0;
-          for(const [g,gm] of groups){
-            let firstT=true;
-            for(const [,arr] of gm){
-              let used=0;
-              for(const e of arr){ if(used>=3) break; m3u.push(e.line,e.u); used++; cn++; }
-              for(const e of arr.filter(x=>!x.hdr).slice(0,3)){
-                if(firstT){ txt.push(g+",#genre#"); firstT=false; }
-                txt.push(e.n+","+e.u); tn++;
+          const m3u = ["#EXTM3U"], txt = [];
+          let cn = 0, tn = 0;
+          for (const [g, gm] of groups) {
+            let first = true;
+            for (const [, arr] of gm) {
+              let used = 0;
+              for (const e of arr) { if (used >= 3) break; m3u.push(e.line, e.u); used++; cn++; }
+              for (const e of arr.slice(0, 3)) {
+                if (first) { txt.push(g + ",#genre#"); first = false; }
+                txt.push(e.n + "," + e.u); tn++;
               }
             }
           }
-          fs.mkdirSync("m3u/custom",{recursive:true});
-          fs.mkdirSync("public/custom",{recursive:true});
-          fs.writeFileSync("m3u/custom/all.m3u",m3u.join("\n")+"\n");
-          fs.writeFileSync("m3u/custom/all.txt",txt.join("\n")+"\n");
-          fs.writeFileSync("public/custom/all.m3u",m3u.join("\n")+"\n");
-          fs.writeFileSync("public/custom/all.txt",txt.join("\n")+"\n");
-          console.log("m3u:",cn,"条 / txt:",tn,"条 / 频道组:",groups.size);
+          fs.mkdirSync("m3u/custom", { recursive: true });
+          fs.mkdirSync("public/custom", { recursive: true });
+          fs.writeFileSync("m3u/custom/all.m3u", m3u.join("\n") + "\n");
+          fs.writeFileSync("m3u/custom/all.txt", txt.join("\n") + "\n");
+          fs.writeFileSync("public/custom/all.m3u", m3u.join("\n") + "\n");
+          fs.writeFileSync("public/custom/all.txt", txt.join("\n") + "\n");
+          console.log("m3u:", cn, "条 / txt:", tn, "条 / 分组:", groups.size);
+          '
           '
 
       - run: sudo apt-get install -y tree
