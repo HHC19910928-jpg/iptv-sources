@@ -70,27 +70,37 @@ jobs:
           node -e '
           const fs=require("fs");
           const files=["m3u/kimentanm.m3u","m3u/zbds_ipv4.m3u","m3u/custom/hotel_tvn.m3u"].filter(f=>fs.existsSync(f));
-          const m3uOut=["#EXTM3U"]; const txtOut=[]; let group=null;
+          const gmap={"央视IPV4":"央视频道","卫视IPV4":"卫视频道"};
+          const skip=["支持作者","更新时间","CCTV5测试","CCTV9测试"];
+          const norm=s=>s.replace(/\s+/g,"").replace(/[（(].*?[)）]/g,"").replace(/[-_]/g,"").toUpperCase();
+          const rank=["央视频道","卫视频道","港台","4K8K频道","地方频道","电影频道","数字频道","儿童频道","纪录频道","解说频道","音乐频道","春晚频道","历年春晚","其他频道"];
+          const seen=new Set(); const gm=new Map();
           for(const f of files){
             const ls=fs.readFileSync(f,"utf8").split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
             for(let i=0;i<ls.length;i++){
               const t=ls[i];
-              if(t.startsWith("#EXTM3U")||t.startsWith("#EXT-X-")) continue;
-              if(t.startsWith("#EXTINF")){
-                m3uOut.push(t);
-                const g=(t.match(/group-title="([^"]*)"/)||[])[1]||"";
-                const n=t.slice(t.lastIndexOf(",")+1).trim();
-                const u=ls[i+1]&&/^(https?|rtmp|rtsp):\/\//i.test(ls[i+1])?ls[i+1]:null;
-                if(u&&n){ if(g!==group){ if(g){txtOut.push(g+",#genre#");} group=g; } txtOut.push(n+","+u); }
-                continue;
-              }
-              if(/^(https?|rtmp|rtsp):\/\//i.test(t)) m3uOut.push(t);
+              if(!t.startsWith("#EXTINF")) continue;
+              const g0=(t.match(/group-title="([^"]*)"/)||[])[1]||"其他频道";
+              const g=gmap[g0]||g0;
+              const n=t.slice(t.lastIndexOf(",")+1).trim();
+              const u=(ls[i+1]||"").match(/^(https?|rtmp|rtsp):\/\//i)?ls[i+1]:"";
+              if(!n||!u||skip.includes(n)||g==="更新时间") continue;
+              const k=norm(n);
+              if(g!=="港台"){ if(seen.has(k)) continue; seen.add(k); }
+              if(!gm.has(g)) gm.set(g,[]);
+              gm.get(g).push({line:t.replace(/group-title="[^"]*"/,"group-title=\""+g+"\""),n:n,u:u});
             }
           }
+          const gl=[...gm.keys()].sort((a,b)=>{const x=rank.indexOf(a),y=rank.indexOf(b);return (x<0?99:x)-(y<0?99:y);});
+          const m3u=["#EXTM3U"]; const txt=[]; let total=0;
+          for(const g of gl){
+            txt.push(g+",#genre#");
+            for(const it of gm.get(g)){ m3u.push(it.line,it.u); txt.push(it.n+","+it.u); total++; }
+          }
           fs.mkdirSync("m3u/custom",{recursive:true});
-          fs.writeFileSync("m3u/custom/all.m3u",m3uOut.join("\n")+"\n");
-          fs.writeFileSync("m3u/custom/all.txt",txtOut.join("\n")+"\n");
-          console.log("all 合并完成:",files.join(" + "));
+          fs.writeFileSync("m3u/custom/all.m3u",m3u.join("\n")+"\n");
+          fs.writeFileSync("m3u/custom/all.txt",txt.join("\n")+"\n");
+          console.log("合并完成:",total,"条 |",gl.map(g=>g+"("+gm.get(g).length+")").join(" "));
           '
 
       - run: sudo apt-get install -y tree
