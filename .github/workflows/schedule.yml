@@ -72,6 +72,7 @@ jobs:
           const srcs=[["kimentanm","m3u/kimentanm.m3u"],["zbds","m3u/zbds_ipv4.m3u"],["hotel","m3u/custom/hotel_tvn.m3u"]].filter(x=>fs.existsSync(x[1]));
           const gmap={"央视IPV4":"央视频道","卫视IPV4":"卫视频道"};
           const skip=["支持作者","更新时间","CCTV5测试","CCTV9测试"];
+          const skipGrp=["历年春晚","春晚频道","音乐频道","解说频道","数字频道"];
           const norm=s=>s.replace(/\s+/g,"").replace(/[（(].*?[)）]/g,"").replace(/[-_]/g,"").toUpperCase();
           const pr=(g,n)=>{const p=["kimentanm","hotel","zbds"];const i=p.indexOf(n);return i<0?9:i;};
           const rank=["央视频道","卫视频道","港台","4K8K频道","地方频道","电影频道","数字频道","儿童频道","纪录频道","解说频道","音乐频道","春晚频道","历年春晚","其他频道"];
@@ -84,6 +85,7 @@ jobs:
               if(!t.startsWith("#EXTINF")) continue;
               const g0=(t.match(/group-title="([^"]*)"/)||[])[1]||"其他频道";
               const g=gmap[g0]||g0;
+              if(skipGrp.includes(g)) continue;
               const n=t.slice(t.lastIndexOf(",")+1).trim();
               const u=(ls[i+1]||"").match(/^(https?|rtmp|rtsp):\/\//i)?ls[i+1]:"";
               if(!n||!u||skip.includes(n)||g==="更新时间") continue;
