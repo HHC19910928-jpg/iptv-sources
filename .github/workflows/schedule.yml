@@ -54,6 +54,13 @@ jobs:
 
       - name: Merge all-in-one m3u
         run: |
+          curl -fsSL --max-time 45 "https://eastscreen.tv/iptvlist.php?token=N1NGGAIACRYICx8LQFVFDgs" -o m3u/east.m3u || echo "EastScreen 下载失败，本次跳过"
+          if [ -s m3u/east.m3u ] && grep -q "#EXTINF" m3u/east.m3u; then
+            echo "EastScreen OK: $(grep -c "#EXTINF" m3u/east.m3u) 条"
+          else
+            rm -f m3u/east.m3u
+            echo "EastScreen 无效，已跳过"
+          fi
           curl -fsSL --max-time 30 -A "okhttp" \
             "https://down.nigx.cn/raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u" \
             -o m3u/kimentanm.m3u \
@@ -69,13 +76,14 @@ jobs:
           fi
           node -e '
           const fs = require("fs");
-          const srcs = [["kimentanm", "m3u/kimentanm.m3u"], ["zbds", "m3u/zbds_ipv4.m3u"], ["hotel", "m3u/custom/hotel_tvn.m3u"]].filter(x => fs.existsSync(x[1]));
-          const gmap = {"央视IPV4": "央视频道", "卫视IPV4": "卫视频道"};
+          const srcs = [["east", "m3u/east.m3u"], ["kimentanm", "m3u/kimentanm.m3u"], ["hotel", "m3u/custom/hotel_tvn.m3u"]].filter(x => fs.existsSync(x[1]));
+          const gmap = {"央视IPV4": "央视频道", "卫视IPV4": "卫视频道", "央视": "央视频道", "卫视": "卫视频道", "港澳台": "港台", "台湾": "港台", "香港": "港台", "央视高清": "央视频道", "咪咕央视": "央视频道", "4K频道": "4K8K频道", "港澳代理": "港台", "备用频道": "其他频道", "移动IPTV": "其他频道", "APTV专享": "其他频道", "IPV6": "其他频道", "港澳台频道": "港台", "动画频道": "儿童频道", "点播电影": "电影频道", "体育-今天": "体育频道", "其他": "其他频道", "地方": "地方频道"};
           const skip = ["支持作者", "更新时间", "CCTV5测试", "CCTV9测试"];
-          const skipGrp = ["历年春晚", "春晚频道", "音乐频道", "解说频道", "数字频道"];
+          const skipGrp = ["历年春晚", "春晚频道", "音乐频道", "解说频道", "数字频道", "央视付费频道", "IHOT频道", "NewTV频道", "咪咕赛事", "国际频道", "斗鱼影视", "更新时", "体育-昨天", "体育-明天"];
           const norm = s => s.replace(/\s+/g, "").replace(/[（(].*?[)）]/g, "").replace(/[-_]/g, "").toUpperCase();
-          const pr = n => { const p = ["hotel", "zbds", "kimentanm"]; const i = p.indexOf(n); return i < 0 ? 9 : i; };
-          const rank = ["央视频道", "卫视频道", "港台", "4K8K频道", "地方频道", "电影频道", "数字频道", "儿童频道", "纪录频道", "解说频道", "音乐频道", "春晚频道", "历年春晚", "其他频道"];
+          const cctvFix = n => { const m = n.match(/^CCTV[-_ ]?(\d{1,2})(\+|plus)?/i); if (!m) return n; return "CCTV" + m[1] + (m[2] ? "+" : ""); };
+          const pr = n => { const p = ["east", "kimentanm", "hotel"]; const i = p.indexOf(n); return i < 0 ? 9 : i; };
+          const rank = ["央视频道", "卫视频道", "港台", "体育频道", "4K8K频道", "地方频道", "电影频道", "数字频道", "儿童频道", "纪录频道", "解说频道", "音乐频道", "春晚频道", "历年春晚", "其他频道"];
           const rk = g => { const i = rank.indexOf(g); return i < 0 ? 99 : i; };
           let es = [];
           for (const [sn, fn] of srcs) {
@@ -84,12 +92,19 @@ jobs:
               const t = ls[i];
               if (!t.startsWith("#EXTINF")) continue;
               const g0 = (t.match(/group-title="([^"]*)"/) || [])[1] || "其他频道";
-              const g = gmap[g0] || g0;
+              let g0c = g0.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").trim();
+              if (/☘/.test(g0)) g0c = "地方频道";
+              let g = gmap[g0c] || g0c;
+              if (/^体育-/.test(g)) { if (!/^体育-今天/.test(g)) continue; g = "体育频道"; }
               if (skipGrp.includes(g)) continue;
-              const n = t.slice(t.lastIndexOf(",") + 1).trim();
+              if (sn === "hotel" && g !== "港台") continue;
+              let n = t.slice(t.lastIndexOf(",") + 1).trim();
               const u = (ls[i + 1] || "").match(/^(https?|rtmp|rtsp):\/\//i) ? ls[i + 1] : "";
               if (!n || !u || skip.includes(n) || g === "更新时间") continue;
-              es.push({ src: sn, g: g, n: n, u: u, hdr: /http-user-agent=|http-header=/.test(t), line: t.replace(/group-title="[^"]*"/, "group-title=\"" + g + "\""), i: es.length });
+              if (/huya|metshop\.top/i.test(u) || u.includes(";") || /\.mp4(\?|$)/i.test(u)) continue;
+              if (n.length > 40) n = n.slice(0, 40);
+              n = cctvFix(n);
+              es.push({ src: sn, g: g, n: n, u: u, hdr: /http-user-agent=|http-header=/.test(t), line: t.replace(/group-title="[^"]*"/, "group-title=\"" + g + "\"").replace(/(#EXTINF[^,]*),\s*.*$/, "$1," + n), i: es.length });
             }
           }
           es.sort((a, b) => rk(a.g) - rk(b.g) || pr(a.src) - pr(b.src) || a.i - b.i);
